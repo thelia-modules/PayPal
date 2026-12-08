@@ -25,6 +25,7 @@ namespace PayPal\Form;
 
 use PayPal\PayPal;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
+use Symfony\Component\Form\Extension\Core\Type\PasswordType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Validator\Constraints\GreaterThanOrEqual;
@@ -56,9 +57,11 @@ class ConfigurationForm extends BaseForm
             )
             ->add(
                 'password',
-                TextType::class,
+                PasswordType::class,
                 [
-                    'constraints' =>  [ new NotBlank() ],
+                    // The stored password is never written back into the page: an empty value keeps it
+                    // (see ConfigurationController), so the field is checked there, not by NotBlank.
+                    'required' => false,
                     'label' => $this->translator->trans('password', [], PayPal::DOMAIN_NAME),
                     'label_attr' => [
                         'help' => $this->translator->trans('Your Paypal password', [], PayPal::DOMAIN_NAME)
@@ -97,7 +100,7 @@ class ConfigurationForm extends BaseForm
             )
             ->add(
                 'sandbox_password',
-                TextType::class,
+                PasswordType::class,
                 [
                     'required' => false,
                     'label' => $this->translator->trans('password', [], PayPal::DOMAIN_NAME),
