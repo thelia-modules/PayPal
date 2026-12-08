@@ -489,7 +489,7 @@ class PayPalResponseController extends OrderController
                 $payPalCart->getExpressToken(),
                 PayPal::PAYPAL_METHOD_EXPRESS_CHECKOUT,
                 $payPalPaymentService->createDetails(
-                    $order->getPostage(),
+                    $order->getUntaxedPostage(),
                     $order->getPostageTax(),
                     $order->getTotalAmount($tax, false)
                 )
