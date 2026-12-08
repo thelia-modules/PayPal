@@ -107,8 +107,9 @@ class PayPalBaseService
 
         $payPalOrder->setAmount((new ChargedAmount($this->dispatcher))->forPayPal($order));
 
-        if ($isRetry && null === $planifiedPayment) {
-            // The previous attempt may have been a planified one: this attempt is not.
+        if (null === $planifiedPayment) {
+            // The planified columns are NOT NULL with no default: a payment that is not planified writes the neutral
+            // values, which also clears those of a previous planified attempt.
             $payPalOrder
                 ->setPlanifiedTitle('')
                 ->setPlanifiedDescription(null)
