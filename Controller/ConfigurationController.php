@@ -60,6 +60,15 @@ class ConfigurationController extends BaseAdminController
             $data = $form->getData();
 
             foreach ($data as $name => $value) {
+                // The password fields are never filled back in the page: an empty value keeps the stored one.
+                if (in_array($name, ['password', 'sandbox_password'], true) && ($value === null || $value === '')) {
+                    if ($name === 'password' && !PayPal::getConfigValue('password')) {
+                        throw new \InvalidArgumentException($translator->trans('Please enter your Paypal password', [], PayPal::DOMAIN_NAME));
+                    }
+
+                    continue;
+                }
+
                 if (is_array($value)) {
                     $value = implode(';', $value);
                 }
