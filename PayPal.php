@@ -160,7 +160,7 @@ class PayPal extends AbstractPaymentModule implements BalanceChargingPaymentModu
     /**
      * @param \Propel\Runtime\Connection\ConnectionInterface $con
      */
-    public function postActivation(ConnectionInterface $con = null): void
+    public function postActivation(?ConnectionInterface $con = null): void
     {
         $database = new Database($con);
         $database->insertSql(null, array(__DIR__ . "/Config/create.sql"));
@@ -215,7 +215,7 @@ class PayPal extends AbstractPaymentModule implements BalanceChargingPaymentModu
         }
     }
 
-    public function update($currentVersion, $newVersion, ConnectionInterface $con = null): void
+    public function update($currentVersion, $newVersion, ?ConnectionInterface $con = null): void
     {
         $finder = (new Finder())
             ->files()

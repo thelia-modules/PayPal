@@ -93,7 +93,7 @@ class PayPalAgreementService extends PayPalBaseService
      * @throws PayPalConnectionException
      * @throws Exception
      */
-    public function makeAgreement(Order $order, PaypalPlanifiedPayment $planifiedPayment, string $description = null)
+    public function makeAgreement(Order $order, PaypalPlanifiedPayment $planifiedPayment, ?string $description = null)
     {
         //Sadly, this description can NOT be null
         if (null === $description) {
