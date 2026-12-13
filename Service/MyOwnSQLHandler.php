@@ -20,7 +20,7 @@ use Propel\Runtime\Connection\ConnectionInterface;
  */
 class MyOwnSQLHandler extends MySQLHandler
 {
-    public function __construct(PDO|ConnectionInterface $pdo = null, string $table, array $additionalFields = [], bool|int $level = Logger::DEBUG, bool $bubble = true)
+    public function __construct(PDO|ConnectionInterface|null $pdo, string $table, array $additionalFields = [], bool|int $level = Logger::DEBUG, bool $bubble = true)
     {
         $this->pdo = $pdo;
 

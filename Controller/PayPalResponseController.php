@@ -413,7 +413,7 @@ class PayPalResponseController extends BaseFrontController
      * @param Details|null $details
      * @return RedirectResponse
      */
-    protected function executePayment(EventDispatcherInterface $eventDispatcher, PaypalOrder $payPalOrder, $paymentId, $payerId, $token, $method = PayPal::PAYPAL_METHOD_PAYPAL, Details $details = null)
+    protected function executePayment(EventDispatcherInterface $eventDispatcher, PaypalOrder $payPalOrder, $paymentId, $payerId, $token, $method = PayPal::PAYPAL_METHOD_PAYPAL, ?Details $details = null)
     {
         /** @var PayPalPaymentService $payPalService */
         $payPalService = $this->getContainer()->get(PayPal::PAYPAL_PAYMENT_SERVICE_ID);

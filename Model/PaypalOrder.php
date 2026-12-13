@@ -17,7 +17,7 @@ class PaypalOrder extends BasePaypalOrder
      * @return     Order The associated ChildOrder object.
      * @throws PropelException
      */
-    public function getOrder(ConnectionInterface $con = null)
+    public function getOrder(?ConnectionInterface $con = null)
     {
         if ($this->aOrder === null && ($this->id !== null)) {
             $this->aOrder = OrderQuery::create()->findPk($this->id, $con);
@@ -33,7 +33,7 @@ class PaypalOrder extends BasePaypalOrder
      * @return                 \PayPal\Model\PaypalOrder The current object (for fluent API support)
      * @throws PropelException
      */
-    public function setOrder(Order $order = null)
+    public function setOrder(?Order $order = null)
     {
         if ($order === null) {
             $this->setId(NULL);

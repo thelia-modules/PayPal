@@ -94,7 +94,7 @@ class PayPalBaseService
      * @return PayPalOrderEvent
      * @throws PropelException
      */
-    public function generatePayPalOrder(Order $order, $creditCardId = null, PaypalPlanifiedPayment $planifiedPayment = null)
+    public function generatePayPalOrder(Order $order, $creditCardId = null, ?PaypalPlanifiedPayment $planifiedPayment = null)
     {
         // The key of a PaypalOrder is the id of the order: a second attempt on the same order reuses the row of the
         // first one (its payment id and state stay until the new payment replaces them) instead of inserting it again.
@@ -154,7 +154,7 @@ class PayPalBaseService
      * @param string|null $agreementId
      * @return PayPalOrderEvent
      */
-    public function updatePayPalOrder(PaypalOrder $payPalOrder, $state, string $paymentId = null, string $agreementId = null)
+    public function updatePayPalOrder(PaypalOrder $payPalOrder, $state, ?string $paymentId = null, ?string $agreementId = null)
     {
         $payPalOrder->setState($state);
 
@@ -202,7 +202,7 @@ class PayPalBaseService
      * @param PayerInfo|null $payerInfo
      * @return Payer
      */
-    public static function generatePayer(string $method = PayPal::PAYPAL_METHOD_PAYPAL, array $fundingInstruments = [], PayerInfo $payerInfo = null)
+    public static function generatePayer(string $method = PayPal::PAYPAL_METHOD_PAYPAL, array $fundingInstruments = [], ?PayerInfo $payerInfo = null)
     {
         $payer = new Payer();
         $payer->setPaymentMethod($method);

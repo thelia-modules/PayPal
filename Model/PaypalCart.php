@@ -17,7 +17,7 @@ class PaypalCart extends BasePaypalCart
      * @return     Cart The associated ChildCart object.
      * @throws PropelException
      */
-    public function getCart(ConnectionInterface $con = null)
+    public function getCart(?ConnectionInterface $con = null)
     {
         if ($this->aCart === null && ($this->id !== null)) {
             $this->aCart = CartQuery::create()->findPk($this->id, $con);
@@ -33,7 +33,7 @@ class PaypalCart extends BasePaypalCart
      * @return \PayPal\Model\PaypalCart The current object (for fluent API support)
      * @throws PropelException
      */
-    public function setCart(Cart $cart = null)
+    public function setCart(?Cart $cart = null)
     {
         if ($cart === null) {
             $this->setId(NULL);
