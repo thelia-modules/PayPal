@@ -21,7 +21,7 @@ class PaypalCustomer extends BasePaypalCustomer
      * @return     Customer The associated ChildCustomer object.
      * @throws PropelException
      */
-    public function getCustomer(ConnectionInterface $con = null)
+    public function getCustomer(?ConnectionInterface $con = null)
     {
         if ($this->aCustomer === null && ($this->id !== null)) {
             $this->aCustomer = CustomerQuery::create()->findPk($this->id, $con);
@@ -37,7 +37,7 @@ class PaypalCustomer extends BasePaypalCustomer
      * @return \PayPal\Model\PaypalCustomer The current object (for fluent API support)
      * @throws PropelException
      */
-    public function setCustomer(Customer $customer = null)
+    public function setCustomer(?Customer $customer = null)
     {
         if ($customer === null) {
             $this->setId(NULL);

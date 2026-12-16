@@ -134,7 +134,7 @@ class PayPalPaymentService extends PayPalBaseService
      *
      * @return Payment
      */
-    public function executePayment(string $paymentId, string $payerId, Details $details = null)
+    public function executePayment(string $paymentId, string $payerId, ?Details $details = null)
     {
         $payment = $this->getPaymentDetails($paymentId);
         $paymentExecution = new PaymentExecution();

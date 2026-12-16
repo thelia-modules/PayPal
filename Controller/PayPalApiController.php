@@ -142,7 +142,9 @@ class PayPalApiController extends BaseFrontController
             $payPalOrderEvent = new PayPalOrderEvent($paypalOrder);
             $eventDispatcher->dispatch($payPalOrderEvent, PayPalEvents::PAYPAL_ORDER_CREATE);
 
-            $this->getSession()->clearSessionCart($eventDispatcher);
+            // The cart stays the session cart: nothing is paid yet, and a buyer who closes the PayPal window comes
+            // back to it. The core replaces it with an empty one once an order that names it is paid
+            // (Session::getSessionCart()).
 
             return new JsonResponse($responseContent);
         } catch (\Exception $exception) {

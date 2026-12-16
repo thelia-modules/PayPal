@@ -37,6 +37,7 @@ use PayPal\Event\PayPalOrderEvent;
 use PayPal\Model\PaypalCart;
 use PayPal\Model\PaypalCartQuery;
 use PayPal\Model\PaypalOrder;
+use PayPal\Model\PaypalOrderQuery;
 use PayPal\Model\PaypalPlanifiedPayment;
 use PayPal\PayPal;
 use PayPal\Rest\ApiContext;
@@ -93,13 +94,32 @@ class PayPalBaseService
      * @return PayPalOrderEvent
      * @throws PropelException
      */
-    public function generatePayPalOrder(Order $order, $creditCardId = null, PaypalPlanifiedPayment $planifiedPayment = null)
+    public function generatePayPalOrder(Order $order, $creditCardId = null, ?PaypalPlanifiedPayment $planifiedPayment = null)
     {
-        $payPalOrder = new PaypalOrder();
-        $payPalOrder
-            ->setId($order->getId())
-            ->setAmount((new ChargedAmount($this->dispatcher))->forPayPal($order))
-        ;
+        // The key of a PaypalOrder is the id of the order: a second attempt on the same order reuses the row of the
+        // first one (its payment id and state stay until the new payment replaces them) instead of inserting it again.
+        $payPalOrder = PaypalOrderQuery::create()->findPk($order->getId());
+        $isRetry = null !== $payPalOrder;
+
+        if (!$isRetry) {
+            $payPalOrder = (new PaypalOrder())->setId($order->getId());
+        }
+
+        $payPalOrder->setAmount((new ChargedAmount($this->dispatcher))->forPayPal($order));
+
+        if (null === $planifiedPayment) {
+            // The planified columns are NOT NULL with no default: a payment that is not planified writes the neutral
+            // values, which also clears those of a previous planified attempt.
+            $payPalOrder
+                ->setPlanifiedTitle('')
+                ->setPlanifiedDescription(null)
+                ->setPlanifiedFrequency('')
+                ->setPlanifiedFrequencyInterval(0)
+                ->setPlanifiedCycle(0)
+                ->setPlanifiedMinAmount('0')
+                ->setPlanifiedMaxAmount('0')
+            ;
+        }
 
         if (null !== $creditCardId) {
             $payPalOrder->setCreditCardId($creditCardId);
@@ -134,7 +154,7 @@ class PayPalBaseService
      * @param string|null $agreementId
      * @return PayPalOrderEvent
      */
-    public function updatePayPalOrder(PaypalOrder $payPalOrder, $state, string $paymentId = null, string $agreementId = null)
+    public function updatePayPalOrder(PaypalOrder $payPalOrder, $state, ?string $paymentId = null, ?string $agreementId = null)
     {
         $payPalOrder->setState($state);
 
@@ -182,7 +202,7 @@ class PayPalBaseService
      * @param PayerInfo|null $payerInfo
      * @return Payer
      */
-    public static function generatePayer(string $method = PayPal::PAYPAL_METHOD_PAYPAL, array $fundingInstruments = [], PayerInfo $payerInfo = null)
+    public static function generatePayer(string $method = PayPal::PAYPAL_METHOD_PAYPAL, array $fundingInstruments = [], ?PayerInfo $payerInfo = null)
     {
         $payer = new Payer();
         $payer->setPaymentMethod($method);
