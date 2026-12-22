@@ -63,4 +63,26 @@ final class PaymentConfirmationEmailTest extends IntegrationTestCase
         self::assertStringNotContainsString('{', $text);
         self::assertStringNotContainsString('%', $text);
     }
+
+    #[DataProvider('messages')]
+    public function testTheMessageIsTranslatedInFrench(string $messageName): void
+    {
+        $email = static::getContainer()->get(MailerFactory::class)->createEmailMessage(
+            $messageName,
+            ['shop@example.com' => 'Shop'],
+            ['customer@example.com' => 'Customer'],
+            ['order_id' => 1, 'order_ref' => 'ORD-PAYPAL-106'],
+            'fr_FR',
+        );
+
+        $html = (string) $email->getHtmlBody();
+        $text = (string) $email->getTextBody();
+
+        self::assertSame('Confirmation du paiement de votre commande ORD-PAYPAL-106', (string) $email->getSubject());
+        self::assertStringContainsString('Le paiement de votre commande ORD-PAYPAL-106 est confirmé', $html);
+        self::assertStringContainsString('Merci encore pour votre achat.', $html);
+        self::assertStringContainsString('Cher client,', $text);
+        self::assertStringContainsString('Nous vous confirmons le paiement de votre commande ORD-PAYPAL-106 par PayPal sur notre boutique.', $text);
+        self::assertStringContainsString('Votre facture est disponible dans votre compte client sur', $text);
+    }
 }
