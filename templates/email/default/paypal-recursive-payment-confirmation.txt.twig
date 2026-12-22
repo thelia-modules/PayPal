@@ -1,0 +1,9 @@
+{{ 'Dear customer'|trans({}, 'paypal.email.default', locale) }},
+
+{{ 'This is a confirmation of the payment of your order %ref via Paypal on our shop.'|trans({'%ref': order_ref|default('')}, 'paypal.email.default', locale) }}
+
+{{ 'Your invoice is now available in your customer account at %url.'|trans({'%url': config('url_site')}, 'paypal.email.default', locale) }}
+
+{{ 'Thank you again for your purchase.'|trans({}, 'paypal.email.default', locale) }}
+
+{{ 'The %store_name team.'|trans({'%store_name': config('store_name')}, 'paypal.email.default', locale) }}
