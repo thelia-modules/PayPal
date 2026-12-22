@@ -1,0 +1,23 @@
+{% extends "email-layout.html.twig" %}
+
+{# Do not provide a "Open in browser" link #}
+{% block browser %}{% endblock %}
+{# No pre-header #}
+{% block pre_header %}{% endblock %}
+
+{# Subject #}
+{% block email_subject %}{{ 'Payment of your order %ref'|trans({'%ref': order_ref|default('')}, 'paypal.email.default', locale) }}{% endblock %}
+
+{# Title #}
+{% block email_title %}{{ 'The payment of your order %ref is confirmed'|trans({'%ref': order_ref|default('')}, 'paypal.email.default', locale) }}{% endblock %}
+
+{# Content #}
+{% block email_content %}
+    <p>
+        <a href="{{ thelia_url('/account') }}">
+            {{ 'View this order in your account at %shop_name%'|trans({'%shop_name%': config('store_name')}, 'email', locale) }}
+        </a>
+    </p>
+    <p>{{ 'Thank you again for your purchase.'|trans({}, 'paypal.email.default', locale) }}</p>
+    <p>{{ 'The %store_name team.'|trans({'%store_name': config('store_name')}, 'paypal.email.default', locale) }}</p>
+{% endblock %}
