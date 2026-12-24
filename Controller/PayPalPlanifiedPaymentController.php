@@ -346,7 +346,7 @@ class PayPalPlanifiedPaymentController extends AbstractCrudController
         $createForm = $this->createForm(PayPalPlanifiedPaymentCreateForm::getName());
 
         return new Response(
-            $this->getTwig()->render('@PayPalModule/backOffice/default-twig/paypal/planified-payment.html.twig', [
+            $this->getTwig()->render('@PayPalModule/backOffice/default-twig/PayPal/planified-payment.html.twig', [
                 'order' => $currentOrder,
                 'selected_menu' => 'planified',
                 'planified_payments' => $planifiedPayments,
@@ -378,7 +378,7 @@ class PayPalPlanifiedPaymentController extends AbstractCrudController
         $args['update_form'] = $updateForm->getForm()->createView();
 
         return new Response(
-            $this->getTwig()->render('@PayPalModule/backOffice/default-twig/paypal/planified-payment-edit.html.twig', $args)
+            $this->getTwig()->render('@PayPalModule/backOffice/default-twig/PayPal/planified-payment-edit.html.twig', $args)
         );
     }
 
