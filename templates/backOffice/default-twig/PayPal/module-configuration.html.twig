@@ -2,7 +2,7 @@
 <div class="card mb-3">
     <div class="card-body">
 
-        {% include '@PayPalModule/backOffice/default-twig/paypal/menu/menu.html.twig' with {'selectedMenu': 'general'} %}
+        {% include '@PayPalModule/backOffice/default-twig/PayPal/menu/menu.html.twig' with {'selectedMenu': 'general'} %}
 
         {{ form_start(form, {'action': path('paypal_configure_save'), 'attr': {'class': 'mt-3'}}) }}
         {{ form_errors(form) }}

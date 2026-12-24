@@ -129,7 +129,7 @@ class ConfigurationController extends BaseAdminController
             ->find();
 
         return new \Symfony\Component\HttpFoundation\Response(
-            $twig->render('@PayPalModule/backOffice/default-twig/paypal/paypal-log.html.twig', [
+            $twig->render('@PayPalModule/backOffice/default-twig/PayPal/paypal-log.html.twig', [
                 'logs' => $logs,
                 'page' => $page,
                 'limit' => $limit,

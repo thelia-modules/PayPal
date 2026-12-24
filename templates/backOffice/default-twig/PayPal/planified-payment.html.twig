@@ -15,7 +15,7 @@
 <div class="card">
     <div class="card-body">
 
-        {% include '@PayPalModule/backOffice/default-twig/paypal/menu/menu.html.twig' with {'selectedMenu': 'planified'} %}
+        {% include '@PayPalModule/backOffice/default-twig/PayPal/menu/menu.html.twig' with {'selectedMenu': 'planified'} %}
 
         <h3>
             <span class="badge text-bg-primary">1</span>
@@ -96,8 +96,8 @@
             </div>
             <div class="modal-body">
                 {{ form_errors(create_form) }}
-                {% include '@PayPalModule/backOffice/default-twig/paypal/form/create-or-update-planified-payment-form.html.twig' with {'form': create_form} %}
-                <input type="hidden" name="success_url" value="{{ path('configure_planified_render') }}" />
+                {% include '@PayPalModule/backOffice/default-twig/PayPal/form/create-or-update-planified-payment-form.html.twig' with {'form': create_form} %}
+                {{ form_widget(create_form.success_url, {'value': path('configure_planified_render')}) }}
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ 'Cancel'|trans }}</button>
