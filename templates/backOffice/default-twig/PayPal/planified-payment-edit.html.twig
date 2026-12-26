@@ -20,10 +20,10 @@
 
             <input type="hidden" name="current_tab" value="general"/>
             <input type="hidden" name="planifiedPaymentId" value="{{ planifiedPayment.id }}" />
-            <input type="hidden" name="success_url" value="{{ path('configure_planified_render') }}" />
+            {{ form_widget(update_form.success_url, {'value': path('configure_planified_render')}) }}
 
             <div class="row">
-                {% include '@PayPalModule/backOffice/default-twig/paypal/form/create-or-update-planified-payment-form.html.twig' with {'form': update_form} %}
+                {% include '@PayPalModule/backOffice/default-twig/PayPal/form/create-or-update-planified-payment-form.html.twig' with {'form': update_form} %}
             </div>
 
             <div class="text-end mb-3">

@@ -15,7 +15,7 @@
 <div class="card">
     <div class="card-body">
 
-        {% include '@PayPalModule/backOffice/default-twig/paypal/menu/menu.html.twig' with {'selectedMenu': 'log'} %}
+        {% include '@PayPalModule/backOffice/default-twig/PayPal/menu/menu.html.twig' with {'selectedMenu': 'log'} %}
 
         <h3>
             <span class="badge text-bg-primary">1</span>
@@ -43,7 +43,7 @@
             </thead>
             <tbody>
             {% for log in logs %}
-                {% include '@PayPalModule/backOffice/default-twig/paypal/includes/paypal-log-row.html.twig' with {'log': log} %}
+                {% include '@PayPalModule/backOffice/default-twig/PayPal/includes/paypal-log-row.html.twig' with {'log': log} %}
             {% endfor %}
             </tbody>
         </table>
@@ -64,5 +64,5 @@
 {% endblock %}
 
 {% block scripts_extra %}
-    {% include '@PayPalModule/backOffice/default-twig/paypal/includes/paypal-log-row-js.html.twig' %}
+    {% include '@PayPalModule/backOffice/default-twig/PayPal/includes/paypal-log-row-js.html.twig' %}
 {% endblock %}
