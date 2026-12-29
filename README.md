@@ -50,6 +50,7 @@ composer require thelia/paypal-module:~4.0.0
 #### Recursive payment
 ![alt classic paypal payment](https://github.com/thelia-modules/Paypal/blob/master/images/payment_recursive.png?raw=true)
 - This method use the 'PayPal AGRREMENTS' and allow you to use recursive payments on your website. If you want to log all PayPal actions, you need to configure the PayPal webhooks and to have a wabsite in HTTPS
+- The order is paid once the buyer approved the payment and PayPal confirmed the subscription is active, on the plan and at the prices the shop created for this order. PayPal then collects one cycle after the other: the shop is not told about a later cycle that fails, to be followed from the PayPal dashboard. A subscription that does not pay its order is written to the log.
 
 #### Express checkout
 ![alt classic paypal payment](https://github.com/thelia-modules/Paypal/blob/master/images/payment_express_checkout.png?raw=true)

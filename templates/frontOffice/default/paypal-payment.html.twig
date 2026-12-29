@@ -89,6 +89,32 @@
                 }
             }
 
+            // The buyer approved the payment: the shop checks it with PayPal, then pays the order.
+            async function confirmPaypalSubscription(orderId, subscriptionId)
+            {
+                try {
+                    const response = await fetch("/paypal/api/subscription", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                        },
+                        body: JSON.stringify({
+                            order_id: orderId,
+                            subscription_id: subscriptionId
+                        }),
+                    });
+
+                    if (!response.ok) {
+                        console.error('Error:', await response.json());
+                    }
+                } catch (error) {
+                    console.error('Error:', error);
+                }
+
+                // Whatever the answer: PayPal holds the agreement of the buyer, and the failure page would cancel it all.
+                window.location.href = '{{ path('checkout_confirm') }}';
+            }
+
             const orderId = {{ order_id|json_encode|raw }};
             const planifiedPaymentId = {{ planified_payment_id|json_encode|raw }};
 
@@ -102,7 +128,7 @@
                             });
                         },
                         onApprove: function (data, actions) {
-                            window.location.href = '{{ path('checkout_confirm') }}';
+                            return confirmPaypalSubscription(orderId, data.subscriptionID);
                         }
                     }).render('#paypal-button-container'); // Renders the PayPal button
 

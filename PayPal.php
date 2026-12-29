@@ -70,6 +70,7 @@ class PayPal extends AbstractPaymentModule implements BalanceChargingPaymentModu
     const PAYPAL_API_AUTH_URL = "/v1/oauth2/token";
     const PAYPAL_API_CREATE_ORDER_URL = "/v2/checkout/orders";
     const PAYPAL_API_CREATE_PLAN_URL = "/v1/billing/plans";
+    const PAYPAL_API_SUBSCRIPTION_URL = "/v1/billing/subscriptions";
     const PAYPAL_API_CREATE_PRODUCT_URL = "/v1/catalogs/products";
 
     /** The buyer's money is only authorized, and captured later from Thelia: see PayPalDeferredCapture. */

@@ -11,6 +11,7 @@ use PayPal\Service\ChargedAmount;
 use PayPal\Service\OrderOwnerGuard;
 use PayPal\Service\PayPalApiService;
 use PayPal\Service\PayPalDeferredCapture;
+use PayPal\Service\PlannedPaymentAgreement;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
@@ -32,7 +33,7 @@ class PayPalApiController extends BaseFrontController
 {
 
     #[Route("/pay", name: "pay", methods: "POST")]
-    public function createPaypalOrder(Request $request, PayPalApiService $payPalApiService, EventDispatcherInterface $eventDispatcher, OrderOwnerGuard $orderOwnerGuard, ChargedAmount $chargedAmount, PayPalDeferredCapture $deferredCapture)
+    public function createPaypalOrder(Request $request, PayPalApiService $payPalApiService, EventDispatcherInterface $eventDispatcher, OrderOwnerGuard $orderOwnerGuard, ChargedAmount $chargedAmount, PayPalDeferredCapture $deferredCapture, ?PlannedPaymentAgreement $plannedPaymentAgreement = null)
     {
         $data = json_decode($request->getContent(), true);
 
@@ -55,7 +56,7 @@ class PayPalApiController extends BaseFrontController
         }
 
         if (array_key_exists('planified_payment_id', $data) && !empty($data['planified_payment_id'])) {
-            return $this->createPlan($request, $payPalApiService, $data, $orderOwnerGuard, $chargedAmount);
+            return $this->createPlan($request, $payPalApiService, $data, $orderOwnerGuard, $chargedAmount, $plannedPaymentAgreement);
         }
 
         return $this->createOrder($request, $payPalApiService, $eventDispatcher, $data, $orderOwnerGuard, $chargedAmount, $deferredCapture);
@@ -242,7 +243,58 @@ class PayPalApiController extends BaseFrontController
         }
     }
 
-    public function createPlan(Request $request, PayPalApiService $payPalApiService, $data, OrderOwnerGuard $orderOwnerGuard, ChargedAmount $chargedAmount)
+    /**
+     * The buyer approved the payment in several cycles: the order is paid once PayPal itself says the subscription is
+     * active, on the plan created for this order.
+     */
+    #[Route("/subscription", name: "subscription", methods: "POST")]
+    public function confirmSubscription(Request $request, PayPalApiService $payPalApiService, EventDispatcherInterface $dispatcher, OrderOwnerGuard $orderOwnerGuard, PlannedPaymentAgreement $plannedPaymentAgreement): JsonResponse
+    {
+        try {
+            $data = json_decode($request->getContent(), true);
+            $order = \is_array($data) ? $this->findOrder($data) : null;
+
+            if (!$orderOwnerGuard->isOwnedBy($order, $this->getSession()->getCustomerUser())) {
+                return $this->errorResponse('Order not found', 404);
+            }
+
+            $subscriptionId = $data['subscription_id'] ?? null;
+
+            if (!\is_string($subscriptionId) || 1 !== preg_match('/^[A-Za-z0-9-]{3,50}$/', $subscriptionId)) {
+                return $this->errorResponse('Invalid request body', 400);
+            }
+
+            if ($order->isPaymentSecured() || $order->isCancelled(false)) {
+                Tlog::getInstance()->error(sprintf('PayPal subscription %s was approved for order %s, which waits for no payment: check it at PayPal.', $subscriptionId, $order->getRef()));
+
+                return $this->errorResponse($order->isPaymentSecured() ? 'This order is already paid.' : 'This order is cancelled and can no longer be paid.', 409);
+            }
+
+            $subscription = $payPalApiService->sendGetRequest(PayPal::getBaseUrl() . PayPal::PAYPAL_API_SUBSCRIPTION_URL . '/' . $subscriptionId)->toArray();
+            $refusal = $subscriptionId === ($subscription['id'] ?? null) ? $plannedPaymentAgreement->refusalOf($order, $subscription) : 'PayPal answered about another one';
+
+            if (null !== $refusal) {
+                Tlog::getInstance()->error(sprintf('PayPal subscription %s does not pay order %s: %s.', $subscriptionId, $order->getRef(), $refusal));
+
+                return $this->errorResponse('This subscription does not pay the order.', 409);
+            }
+
+            $plannedPaymentAgreement->rememberSubscription($order, $subscription);
+
+            $event = new OrderEvent($order);
+            $event->setStatus(OrderStatusQuery::create()->filterByCode(OrderStatus::CODE_PAID)->findOne()?->getId());
+            $event->setSourceModuleCode(PayPal::getModuleCode());
+            $dispatcher->dispatch($event, TheliaEvents::ORDER_UPDATE_STATUS);
+
+            return new JsonResponse(json_encode(['id' => $subscriptionId, 'status' => PlannedPaymentAgreement::STATE_ACTIVE], \JSON_THROW_ON_ERROR));
+        } catch (\Exception $exception) {
+            Tlog::getInstance()->error($exception->getMessage());
+
+            return $this->errorResponse('The payment could not be confirmed.', $this->errorStatus($exception));
+        }
+    }
+
+    public function createPlan(Request $request, PayPalApiService $payPalApiService, $data, OrderOwnerGuard $orderOwnerGuard, ChargedAmount $chargedAmount, ?PlannedPaymentAgreement $plannedPaymentAgreement = null)
     {
         try {
             $lang = $request->getSession()->getLang();
@@ -299,6 +351,17 @@ class PayPalApiController extends BaseFrontController
 
             $response = $payPalApiService->sendPostResquest($body, PayPal::getBaseUrl() . PayPal::PAYPAL_API_CREATE_PLAN_URL);
             $responseContent = $response->getContent();
+            $planId = json_decode($responseContent, true)['id'] ?? null;
+
+            // Without the id of the plan, the subscription of the buyer could never be told to pay this order.
+            if (!\is_string($planId) || '' === $planId) {
+                Tlog::getInstance()->error(sprintf('PayPal answered the creation of the payment plan of order %s without its id.', $order->getRef()));
+
+                return $this->errorResponse('The payment could not be created: please try again.', 502);
+            }
+
+            ($plannedPaymentAgreement ?? new PlannedPaymentAgreement($chargedAmount))->rememberPlan($order, $planifiedPayment, $planId);
+
             return new JsonResponse($responseContent);
         } catch (\Exception $exception) {
             Tlog::getInstance()->error($exception->getMessage());
