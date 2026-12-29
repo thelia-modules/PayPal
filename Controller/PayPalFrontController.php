@@ -10,7 +10,6 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
 use Thelia\Controller\Front\BaseFrontController;
 use Thelia\Model\CartQuery;
-use Thelia\Model\CurrencyQuery;
 use Thelia\Model\OrderQuery;
 
 #[Route("/order/paypal", name: "paypal_front_")]
@@ -37,7 +36,6 @@ class PayPalFrontController extends BaseFrontController
         // The JavaScript SDK has to be loaded with the intent of the order the checkout creates.
         $templateData['intent'] = strtolower(PayPal::orderIntent());
         $templateData['planified_payment_id'] = null;
-        $templateData['currency'] = CurrencyQuery::create()->findOneByByDefault(1)->getCode();
 
         $templateData['infos'] = PayPal::getInfo($lang->getLocale());
 
@@ -69,6 +67,8 @@ class PayPalFrontController extends BaseFrontController
         }
 
         $templateData['order_id'] = $order->getId();
+        // PayPal refuses an order in another currency than the one its JavaScript SDK was loaded with.
+        $templateData['currency'] = $order->getCurrency()->getCode();
         $this->getSession()->setSessionCart(CartQuery::create()->findOneById($order->getCartId()));
 
         return $this->render("paypal-payment", $templateData);
