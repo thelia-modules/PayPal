@@ -59,13 +59,14 @@ class ConfigurationController extends BaseAdminController
             // Get the form field values
             $data = $form->getData();
 
+            // Before the first write: a refused save leaves every setting as it was.
+            if (empty($data['sandbox']) && ($data['password'] ?? '') === '' && !PayPal::getConfigValue('password')) {
+                throw new \InvalidArgumentException($translator->trans('Please enter your Paypal password', [], PayPal::DOMAIN_NAME));
+            }
+
             foreach ($data as $name => $value) {
                 // The password fields are never filled back in the page: an empty value keeps the stored one.
                 if (in_array($name, ['password', 'sandbox_password'], true) && ($value === null || $value === '')) {
-                    if ($name === 'password' && !PayPal::getConfigValue('password')) {
-                        throw new \InvalidArgumentException($translator->trans('Please enter your Paypal password', [], PayPal::DOMAIN_NAME));
-                    }
-
                     continue;
                 }
 

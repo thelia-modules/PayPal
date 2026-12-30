@@ -64,6 +64,7 @@ return array(
     'Order payed with success with method : %method' => 'Paiement réalisé avec succès avec la méthode : %method',
     'PayPal method' => 'Méthode PayPal',
     'Paypal configuration' => 'Configuration PayPal',
+    'Please enter your Paypal password' => 'Renseignez le Client SECRET de PayPal',
     'Position' => 'Position',
     'Send a payment confirmation e-mail' => 'Envoyer le mail de confirmation de paiement',
     'Send a recursive payment confirmation e-mail' => 'Envoyer le mail de confirmation de paiement pour les commandes récursives',
