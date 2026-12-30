@@ -72,6 +72,55 @@ final class CaptureOutcomeTest extends ActionIntegrationTestCase
         self::assertTrue($this->reread($order)->isNotPaid());
     }
 
+    /**
+     * @return iterable<string, array{mixed, bool}>
+     */
+    public static function completedOrders(): iterable
+    {
+        yield 'captured' => [self::units(['COMPLETED']), true];
+        yield 'pending' => [self::units(['PENDING']), true];
+        yield 'unknown status' => [self::units(['ANYTHING']), true];
+        yield 'no status' => [self::units([null]), true];
+        yield 'no capture' => [self::units([]), true];
+        yield 'no detail' => [null, true];
+        yield 'one of two captured' => [self::units(['DECLINED', 'COMPLETED']), true];
+        yield 'one of two captured, in another unit' => [self::units(['FAILED'], ['COMPLETED']), true];
+        yield 'one of two pending' => [self::units(['DECLINED', 'PENDING']), true];
+        yield 'declined' => [self::units(['DECLINED']), false];
+        yield 'failed' => [self::units(['FAILED']), false];
+        yield 'all declined or failed' => [self::units(['DECLINED'], ['FAILED']), false];
+    }
+
+    /**
+     * PayPal completes its order even when the card is declined: the money is in the status of the capture.
+     */
+    #[DataProvider('completedOrders')]
+    public function testACompletedPayPalOrderPaysTheOrderUnlessEveryCaptureFailed(mixed $units, bool $paid): void
+    {
+        $order = $this->orderAtPayPal();
+        $answer = ['id' => 'PAYPAL-ORDER-1', 'status' => 'COMPLETED'] + (null === $units ? [] : ['purchase_units' => $units]);
+
+        [$status, $body] = $this->capture($order, new JsonMockResponse($answer));
+
+        self::assertSame($paid ? 200 : 422, $status);
+        self::assertArrayNotHasKey('code', $body);
+        self::assertSame($paid, $this->reread($order)->isPaid());
+        self::assertSame(!$paid, $this->reread($order)->isNotPaid());
+    }
+
+    /**
+     * @param list<string|null> ...$statusesByUnit
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function units(array ...$statusesByUnit): array
+    {
+        return array_map(static fn (array $statuses): array => ['payments' => ['captures' => array_map(
+            static fn (?string $status): array => ['id' => 'CAP'] + (null === $status ? [] : ['status' => $status]),
+            $statuses,
+        )]], array_values($statusesByUnit));
+    }
+
     private function orderAtPayPal(): Order
     {
         $order = $this->factory->order(null, ['statusCode' => OrderStatus::CODE_NOT_PAID, 'postage' => 100, 'paymentModuleCode' => 'PayPal']);

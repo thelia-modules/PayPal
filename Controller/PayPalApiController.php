@@ -230,6 +230,14 @@ class PayPalApiController extends BaseFrontController
 
             $responseContent = $response->getContent();
             $status = json_decode($responseContent, true)['status'];
+
+            // PayPal completes its order even when no money was taken.
+            if ("COMPLETED" === $status && $this->hasOnlyFailedCaptures(json_decode($responseContent, true))) {
+                Tlog::getInstance()->error(sprintf('PayPal declined the capture of order %s (PayPal order %s): the order is not paid.', $order->getRef(), $paypalOrder->getPaymentId()));
+
+                return $this->errorResponse('PayPal declined the payment.', 422);
+            }
+
             if ("COMPLETED" === $status) {
                 // Kept otherwise: a retry of this order is captured as it was created.
                 $deferredCapture->forgetIntent($this->getSession(), (string) $paypalOrder->getPaymentId());
@@ -370,6 +378,32 @@ class PayPalApiController extends BaseFrontController
             return $this->errorResponse($exception->getMessage(), $this->errorStatus($exception));
         }
 
+    }
+
+    /**
+     * Whether PayPal says that every capture of its order was declined or failed. A capture it says anything else of,
+     * or no capture at all, is no failure.
+     *
+     * @param array<string, mixed> $payPalOrder
+     */
+    private function hasOnlyFailedCaptures(array $payPalOrder): bool
+    {
+        $units = $payPalOrder['purchase_units'] ?? null;
+        $failed = false;
+
+        foreach (\is_array($units) ? $units : [] as $unit) {
+            $captures = $unit['payments']['captures'] ?? null;
+
+            foreach (\is_array($captures) ? $captures : [] as $capture) {
+                if (!\in_array($capture['status'] ?? null, ['DECLINED', 'FAILED'], true)) {
+                    return false;
+                }
+
+                $failed = true;
+            }
+        }
+
+        return $failed;
     }
 
     private function findOrder(array $data): ?Order
