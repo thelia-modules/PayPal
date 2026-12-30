@@ -34,7 +34,7 @@ return array(
     'If checked, the order can be paid by credit card.' => 'Si cochée, la commande pourra être payée par carte bancaire (PayPal se chargera de vérifier sa validité)',
     'If checked, the order can be paid by planified payement.' => 'Si cochée, la commande pourra être payée par paiement récurrent (PayPal agreement)',
     'If checked, the order can be paid directly from cart.' => 'Si cochée, la commande pourra être payée directement depuis le panier',
-    'If checked, the order confirmation message is sent to the customer only when the payment is successful. The order notification is always sent to the shop administrator' => 'Si cochée, le mail de confirmation de commande ne sera pas envoyé au client dès que celui-ci cliquera sur l\'une des méthodes de paiement de PayPal',
+    'If checked, the order confirmation message is sent to the customer only when the payment is successful. The order notification is always sent to the shop administrator' => 'Si cochée, le mail de confirmation de commande sera envoyé au client seulement une fois le paiement accepté. Le marchand, lui, est toujours prévenu par e-mail dès que la commande est passée',
     'Invalid charge type send to create charge model' => 'Paramètre "type" invalide pour générer un "Charge Model"',
     'Invalid fail action send to create merchant preference' => 'Paramètre "fail action" invalide pour générer un "Merchant Preference"',
     'Invalid number of charge models send to create payment definition' => 'Nombre de "Charge Models" insuffisant pour générer un "Payment Definition"',
