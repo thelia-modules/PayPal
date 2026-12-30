@@ -31,6 +31,8 @@ use Thelia\Model\OrderStatus;
 #[Route("/paypal/api", name: "paypal_api_")]
 class PayPalApiController extends BaseFrontController
 {
+    /** Tells the payment page to say that the order is paid, and to link to its confirmation. */
+    private const ERROR_ALREADY_PAID = 'already_paid';
 
     #[Route("/pay", name: "pay", methods: "POST")]
     public function createPaypalOrder(Request $request, PayPalApiService $payPalApiService, EventDispatcherInterface $eventDispatcher, OrderOwnerGuard $orderOwnerGuard, ChargedAmount $chargedAmount, PayPalDeferredCapture $deferredCapture, ?PlannedPaymentAgreement $plannedPaymentAgreement = null)
@@ -47,7 +49,7 @@ class PayPalApiController extends BaseFrontController
 
         if (null !== $order && $orderOwnerGuard->isOwnedBy($order, $this->getSession()->getCustomerUser())) {
             if ($order->isPaymentSecured()) {
-                return $this->errorResponse('This order is already paid.', 409);
+                return $this->errorResponse('This order is already paid.', 409, self::ERROR_ALREADY_PAID);
             }
 
             if ($order->isCancelled(false)) {
@@ -74,7 +76,7 @@ class PayPalApiController extends BaseFrontController
 
             // An order already paid, or authorized, waits for no payment.
             if ($order->isPaymentSecured()) {
-                return $this->errorResponse('This order is already paid.', 409);
+                return $this->errorResponse('This order is already paid.', 409, self::ERROR_ALREADY_PAID);
             }
 
             $currency = CurrencyQuery::create()->findPk($order->getCurrencyId());
@@ -191,7 +193,7 @@ class PayPalApiController extends BaseFrontController
             // The buyer approves at PayPal after the order was created there: the shop may have paid
             // or cancelled it meanwhile, and the money is then taken from them no more.
             if ($order->isPaymentSecured()) {
-                return $this->errorResponse('This order is already paid.', 409);
+                return $this->errorResponse('This order is already paid.', 409, self::ERROR_ALREADY_PAID);
             }
 
             if ($order->isCancelled(false)) {
@@ -387,8 +389,8 @@ class PayPalApiController extends BaseFrontController
         return \is_int($code) && $code >= 400 && $code <= 599 ? $code : 500;
     }
 
-    private function errorResponse(string $message, int $status): JsonResponse
+    private function errorResponse(string $message, int $status, ?string $code = null): JsonResponse
     {
-        return new JsonResponse(json_encode(['error' => $message]), $status);
+        return new JsonResponse(json_encode(['error' => $message] + (null === $code ? [] : ['code' => $code])), $status);
     }
 }

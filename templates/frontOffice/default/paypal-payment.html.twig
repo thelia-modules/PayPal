@@ -55,8 +55,59 @@
 {% block paypalScript %}
     <script src="https://www.paypal.com/sdk/js?client-id={{ paypal_client_id }}&currency={{ currency }}&intent={{ intent }}&components=buttons&enable-funding=paylater,card{% if intent == 'subscription' %}&vault=true{% endif %}"></script>
 
+    <script>
+        // Above the PayPal buttons, which stay as they are. Nothing here touches the order.
+        function showPaypalMessage(text, link = null)
+        {
+            const container = document.getElementById('paypal-button-container');
+            let message = document.getElementById('paypal-payment-message');
+
+            if (!message) {
+                message = document.createElement('p');
+                message.id = 'paypal-payment-message';
+                message.className = 'paragraph-2 mb-4';
+                message.setAttribute('role', 'alert');
+                container.before(message);
+            }
+
+            message.textContent = text;
+
+            if (link) {
+                const anchor = document.createElement('a');
+                anchor.href = link.url;
+                anchor.className = 'underline';
+                anchor.textContent = link.text;
+                message.append(' ', anchor);
+            }
+        }
+
+        // The shop answers an error as a JSON document written in a JSON string.
+        async function readPaypalError(response)
+        {
+            try {
+                return JSON.parse(await response.json()) ?? {};
+            } catch (error) {
+                return {error: 'HTTP ' + response.status};
+            }
+        }
+
+        function showPaypalFailure(code, text)
+        {
+            if (code === 'already_paid') {
+                showPaypalMessage(
+                    {{ 'This order is already paid.'|trans({}, 'paypal')|json_encode|raw }},
+                    {url: '{{ path('checkout_confirm') }}', text: {{ 'See the order confirmation'|trans({}, 'paypal')|json_encode|raw }}}
+                );
+            } else {
+                showPaypalMessage(text);
+            }
+        }
+    </script>
+
     {% if intent == 'subscription' %}
         <script>
+            const paymentNotStarted = {{ 'The payment could not be started. Reload the page to try again.'|trans({}, 'paypal')|json_encode|raw }};
+
             async function createPaypalPlanifiedOrder(orderId, planifiedPaymentId)
             {
                 try {
@@ -73,18 +124,21 @@
                         }),
                     });
 
-                    const order = await response.json();
-
                     if (!response.ok) {
-                        console.error('Error:', order.error.message);
+                        const failure = await readPaypalError(response);
+                        console.error('Error:', failure.error);
+                        showPaypalFailure(failure.code, paymentNotStarted);
+
                         return null;
                     }
 
-                    const parsedOrder = JSON.parse(order);
+                    const parsedOrder = JSON.parse(await response.json());
                     return parsedOrder.id;
 
                 } catch (error) {
                     console.error('Error:', error);
+                    showPaypalMessage(paymentNotStarted);
+
                     return null;
                 }
             }
@@ -140,6 +194,7 @@
     {% else %}
         <script>
             const orderId = {{ order_id|json_encode|raw }};
+            const paymentNotConfirmed = {{ 'We could not confirm your payment. Check your PayPal account before you try again.'|trans({}, 'paypal')|json_encode|raw }};
 
             async function createPaypalOrder(orderId)
             {
@@ -185,14 +240,15 @@
                         }),
                     });
 
-                    const order = await response.json();
-
                     if (!response.ok) {
-                        console.error('Error:', order.error.message);
+                        const failure = await readPaypalError(response);
+                        console.error('Error:', failure.error);
+                        showPaypalFailure(failure.code, paymentNotConfirmed);
+
                         return null;
                     }
 
-                    const parsedOrder = JSON.parse(order);
+                    const parsedOrder = JSON.parse(await response.json());
 
                     if (parsedOrder.status === "COMPLETED") {
                         window.location.href = '{{ path('checkout_confirm') }}';
@@ -202,6 +258,8 @@
 
                 } catch (error) {
                     console.error('Error:', error);
+                    showPaypalMessage(paymentNotConfirmed);
+
                     return null;
                 }
             }
