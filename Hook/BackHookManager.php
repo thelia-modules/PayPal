@@ -29,9 +29,12 @@ use PayPal\Model\PaypalOrderQuery;
 use PayPal\PayPal;
 use PayPal\Service\Base\PayPalBaseService;
 use Propel\Runtime\ActiveQuery\Criteria;
+use Symfony\Component\Form\Extension\Core\Type\FormType;
+use Symfony\Component\Form\FormError;
 use Thelia\Core\Event\Hook\HookRenderEvent;
 use Thelia\Core\Form\TheliaFormFactory;
 use Thelia\Core\Hook\BaseHook;
+use Thelia\Core\Template\ParserContext;
 use Thelia\Model\ModuleConfig;
 use Thelia\Model\ModuleConfigQuery;
 
@@ -45,6 +48,7 @@ class BackHookManager extends BaseHook
         private readonly TheliaFormFactory $formFactory,
         ?\Symfony\Contracts\EventDispatcher\EventDispatcherInterface $dispatcher = null,
         ?\Thelia\Core\Template\Parser\ParserResolver $parserResolver = null,
+        private readonly ?ParserContext $parserContext = null,
     ) {
         parent::__construct($dispatcher, $parserResolver);
     }
@@ -89,7 +93,14 @@ class BackHookManager extends BaseHook
             $vars[$booleanField] = isset($vars[$booleanField]) && (bool) $vars[$booleanField];
         }
 
-        $form = $this->formFactory->createForm(ConfigurationForm::getName(), data: $vars);
+        // The form of a save that was refused, with its errors; the stored settings otherwise.
+        $form = $this->parserContext?->getForm(ConfigurationForm::getName(), ConfigurationForm::class, FormType::class)
+            ?? $this->formFactory->createForm(ConfigurationForm::getName(), data: $vars);
+
+        if ($form->hasError()) {
+            $form->getForm()->addError(new FormError($form->getErrorMessage()));
+        }
+
         $vars['form'] = $form->createView()->getView();
 
         $event->add(

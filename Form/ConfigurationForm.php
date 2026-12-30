@@ -29,8 +29,10 @@ use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\PasswordType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
+use Symfony\Component\Validator\Constraints\Callback;
 use Symfony\Component\Validator\Constraints\GreaterThanOrEqual;
 use Symfony\Component\Validator\Constraints\NotBlank;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
 use Thelia\Form\BaseForm;
 
 /**
@@ -49,7 +51,9 @@ class ConfigurationForm extends BaseForm
                 'login',
                 TextType::class,
                 [
-                    'constraints' =>  [ new NotBlank() ],
+                    // Asked for by the server alone: a shop in sandbox mode has none yet.
+                    'required' => false,
+                    'constraints' => [ new Callback($this->requireLoginOutsideSandbox(...)) ],
                     'label' => $this->translator->trans('login', [], PayPal::DOMAIN_NAME),
                     'label_attr' => [
                         'help' =>  $this->translator->trans('Your Paypal login', [], PayPal::DOMAIN_NAME)
@@ -73,6 +77,7 @@ class ConfigurationForm extends BaseForm
                 'merchant_id',
                 TextType::class,
                 [
+                    'required' => false,
                     'label' => $this->translator->trans('Merchant ID', [], PayPal::DOMAIN_NAME),
                     'label_attr' => [
                         'help' => $this->translator->trans('The Paypal <a target="_blank" href="%url">identity merchant account</a>', ['%url' => 'https://www.paypal.com/businessprofile/settings/'], PayPal::DOMAIN_NAME)
@@ -347,6 +352,13 @@ class ConfigurationForm extends BaseForm
                 ]
             )
         ;
+    }
+
+    private function requireLoginOutsideSandbox(?string $login, ExecutionContextInterface $context): void
+    {
+        if (!$this->form->get('sandbox')->getData()) {
+            $context->getValidator()->inContext($context)->validate($login, new NotBlank());
+        }
     }
 
     /**

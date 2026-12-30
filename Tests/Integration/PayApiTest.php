@@ -59,16 +59,16 @@ final class PayApiTest extends WebIntegrationTestCase
     }
 
     /**
-     * @return iterable<string, array{string}>
+     * @return iterable<string, array{string, ?string}>
      */
     public static function ordersWaitingForNoPayment(): iterable
     {
-        yield 'paid' => [OrderStatus::CODE_PAID];
-        yield 'cancelled' => [OrderStatus::CODE_CANCELED];
+        yield 'paid' => [OrderStatus::CODE_PAID, 'already_paid'];
+        yield 'cancelled' => [OrderStatus::CODE_CANCELED, null];
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('ordersWaitingForNoPayment')]
-    public function testAnOrderWaitingForNoPaymentIsNotPaid(string $statusCode): void
+    public function testAnOrderWaitingForNoPaymentIsNotPaid(string $statusCode, ?string $expectedCode): void
     {
         $order = $this->factory->order(null, ['statusCode' => $statusCode, 'paymentModuleCode' => PayPal::getModuleCode()]);
         $this->injector->setCustomer($order->getCustomer());
@@ -76,10 +76,11 @@ final class PayApiTest extends WebIntegrationTestCase
         $this->client->request('POST', '/paypal/api/pay', content: json_encode(['order_id' => $order->getId()], \JSON_THROW_ON_ERROR));
 
         self::assertSame(409, $this->client->getResponse()->getStatusCode());
+        self::assertSame($expectedCode, $this->refusal()['code'] ?? null, 'what the payment page tells the buyer');
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('ordersWaitingForNoPayment')]
-    public function testAnOrderWaitingForNoPaymentIsNotCapturedOnTheReturnOfTheBuyer(string $statusCode): void
+    public function testAnOrderWaitingForNoPaymentIsNotCapturedOnTheReturnOfTheBuyer(string $statusCode, ?string $expectedCode): void
     {
         $order = $this->factory->order(null, ['statusCode' => $statusCode, 'paymentModuleCode' => PayPal::getModuleCode()]);
         (new PaypalOrder())
@@ -96,5 +97,16 @@ final class PayApiTest extends WebIntegrationTestCase
         $this->client->request('POST', '/paypal/api/capture', content: json_encode(['order_id' => $order->getId()], \JSON_THROW_ON_ERROR));
 
         self::assertSame(409, $this->client->getResponse()->getStatusCode());
+        self::assertSame($expectedCode, $this->refusal()['code'] ?? null, 'what the payment page tells the buyer');
+    }
+
+    /**
+     * The payment page reads the reason in this answer, a JSON document written in a JSON string.
+     *
+     * @return array<string, string>
+     */
+    private function refusal(): array
+    {
+        return json_decode(json_decode((string) $this->client->getResponse()->getContent(), false, 512, \JSON_THROW_ON_ERROR), true, 512, \JSON_THROW_ON_ERROR);
     }
 }

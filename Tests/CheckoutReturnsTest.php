@@ -69,6 +69,10 @@ final class CheckoutReturnsTest extends IntegrationTestCase
         self::assertStringContainsString("window.location.href = '/module/paypal/cancel/".$order->getId()."'", $html);
         self::assertStringNotContainsString('/order/placed/', $html);
         self::assertStringNotContainsString('/order-failed', $html);
+        // A failed capture is told to the buyer: read as an object, the answer of the shop threw instead.
+        self::assertSame(2, substr_count($html, 'paymentNotConfirmed);'), 'on a refusal and on a lost connection');
+        self::assertStringContainsString('We could not confirm your payment.', $html);
+        self::assertStringContainsString("code === 'already_paid'", $html);
     }
 
     /**
